@@ -2,55 +2,35 @@
 
 An iOS environmental remediation management game inspired by RollerCoaster Tycoon.
 
+## How to Test Play Right Now
+
+1. Pull the latest code (`git pull` or GitHub Desktop → Pull origin).
+2. Open the project in Unity.
+3. Create an empty scene (File → New Scene).
+4. Create an empty GameObject (right-click Hierarchy → Create Empty).
+5. Add the **PlayablePrototypeSetup** component to it.
+6. Press **Play**.
+
+You will get:
+- A green ground plane and camera
+- Full UI (date, money, contamination %, time speed buttons, Test button, equipment shop)
+- Tutorial panel
+- Ability to buy and place equipment (click a shop button, then click the ground)
+- Time acceleration that cleans the site over simulated months
+- Money rewards as pollution drops
+- Level progression (finish one to unlock the next)
+
+### Controls
+- Click equipment buttons at the bottom to start placement
+- Left-click the ground to place
+- Right-click or Esc to cancel
+- Use 1x / 4x / 8x buttons to speed time
+- Click "Test Pollution" for a contamination reading
+
 ## Concept
-Players manage polluted sites across multiple levels. Each level focuses on different pollution types:
-- Air pollution
-- Water pollution
-- Solid waste / landfills
-- Oil spills
-- Groundwater pollution
-- Noise pollution
+Players manage polluted sites across multiple levels focusing on air, water, solid waste, oil spills, groundwater, and noise pollution.
 
-### Core Loop
-1. Test the environment for contamination levels
-2. Place remediation equipment within a budget
-3. Run treatment systems to reduce pollution
-4. Earn money as pollution is controlled
-5. Unlock advanced treatment technologies
-6. Progress to the next level / site
-
-## Tech Stack
-- **Engine**: Unity (C#)
-- **Target**: iOS (App Store)
-- **Monetization**: In-app purchases, optional ads
-
-## Project Structure (Unity)
-```
-Assets/
-  Scripts/
-    Core/
-    Pollution/
-    Remediation/
-    Economy/
-    UI/
-  Prefabs/
-  Scenes/
-  ScriptableObjects/
-```
-
-## Getting Started
-1. Clone this repo
-2. Open in Unity (2022 LTS or newer recommended)
-3. Add the scripts from `Assets/Scripts/`
-4. Build for iOS via Xcode
-
-## Roadmap
-- [ ] Core pollution simulation system
-- [ ] Equipment placement system
-- [ ] Economy & progression
-- [ ] Level design for each pollution type
-- [ ] Monetization (StoreKit / IAP)
-- [ ] Polish & App Store submission
+Core loop: Test → Place equipment within budget → Speed time → Earn money as pollution drops → Unlock advanced tech → Finish level → Next site.
 
 ---
-Built with Grok. Ready for Unity import.
+Built with Grok. Ready for Unity testing.
