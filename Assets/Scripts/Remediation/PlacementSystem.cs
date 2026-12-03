@@ -1,13 +1,13 @@
 using UnityEngine;
 using EcoRemediationTycoon.Economy;
+using EcoRemediationTycoon.Core;
 
 namespace EcoRemediationTycoon.Remediation
 {
     public class PlacementSystem : MonoBehaviour
     {
         [Header("Placement")]
-        public LayerMask placementLayer = ~0; // Default to everything
-        public GameObject placementPreviewPrefab;
+        public LayerMask placementLayer = ~0;
 
         private RemediationEquipment selectedEquipmentPrefab;
         private GameObject currentPreview;
@@ -26,11 +26,11 @@ namespace EcoRemediationTycoon.Remediation
 
             if (currentPreview) Destroy(currentPreview);
 
-            // Simple cube preview if no prefab assigned
-            currentPreview = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            currentPreview = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             currentPreview.name = "PlacementPreview";
-            currentPreview.transform.localScale = Vector3.one * 1.5f;
-            currentPreview.GetComponent<Renderer>().material.color = new Color(0, 1, 0, 0.5f);
+            currentPreview.transform.localScale = new Vector3(1.2f, 0.8f, 1.2f);
+            var rend = currentPreview.GetComponent<Renderer>();
+            rend.material.color = GetEquipmentColor(equipmentPrefab.supportedPollutionType, equipmentPrefab.isAdvanced);
             Destroy(currentPreview.GetComponent<Collider>());
         }
 
@@ -42,38 +42,32 @@ namespace EcoRemediationTycoon.Remediation
             if (Physics.Raycast(ray, out RaycastHit hit, 200f, placementLayer))
             {
                 if (currentPreview)
-                    currentPreview.transform.position = hit.point + Vector3.up * 0.75f;
+                    currentPreview.transform.position = hit.point + Vector3.up * 0.8f;
 
                 if (Input.GetMouseButtonDown(0))
-                {
                     PlaceEquipment(hit.point);
-                }
             }
 
             if (Input.GetMouseButtonDown(1) || Input.GetKeyDown(KeyCode.Escape))
-            {
                 CancelPlacement();
-            }
         }
 
         private void PlaceEquipment(Vector3 position)
         {
             if (EconomyManager.Instance.Spend(selectedEquipmentPrefab.cost))
             {
-                var placed = Instantiate(selectedEquipmentPrefab, position + Vector3.up * 0.75f, Quaternion.identity);
+                var placed = Instantiate(selectedEquipmentPrefab, position + Vector3.up * 0.8f, Quaternion.identity);
                 placed.Place();
 
-                // Give it a simple visual
-                if (placed.GetComponent<Renderer>() == null)
-                {
-                    var cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                    cube.transform.SetParent(placed.transform);
-                    cube.transform.localPosition = Vector3.zero;
-                    cube.transform.localScale = Vector3.one * 1.2f;
-                    cube.GetComponent<Renderer>().material.color = Color.cyan;
-                }
+                // Distinct visual
+                var visual = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                visual.transform.SetParent(placed.transform);
+                visual.transform.localPosition = Vector3.zero;
+                visual.transform.localScale = new Vector3(1.4f, 1f, 1.4f);
+                visual.GetComponent<Renderer>().material.color = GetEquipmentColor(placed.supportedPollutionType, placed.isAdvanced);
+                Destroy(visual.GetComponent<Collider>());
 
-                Debug.Log($"Placed {placed.equipmentName} at {position}");
+                Debug.Log($"Placed {placed.equipmentName}");
             }
 
             CancelPlacement();
@@ -84,6 +78,22 @@ namespace EcoRemediationTycoon.Remediation
             isPlacing = false;
             selectedEquipmentPrefab = null;
             if (currentPreview) Destroy(currentPreview);
+        }
+
+        private Color GetEquipmentColor(PollutionType type, bool advanced)
+        {
+            Color c = type switch
+            {
+                PollutionType.Water => new Color(0.2f, 0.55f, 0.95f),
+                PollutionType.Air => new Color(0.7f, 0.8f, 0.95f),
+                PollutionType.OilSpill => new Color(0.15f, 0.15f, 0.15f),
+                PollutionType.SolidWaste => new Color(0.55f, 0.4f, 0.25f),
+                PollutionType.Groundwater => new Color(0.35f, 0.45f, 0.65f),
+                PollutionType.Noise => new Color(0.9f, 0.7f, 0.2f),
+                _ => Color.gray
+            };
+            if (advanced) c = Color.Lerp(c, Color.magenta, 0.35f);
+            return c;
         }
     }
 }
