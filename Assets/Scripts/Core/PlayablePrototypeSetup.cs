@@ -10,13 +10,16 @@ namespace EcoRemediationTycoon.Core
 {
     /// <summary>
     /// Drop this on any GameObject (or an empty scene) and press Play.
-    /// It creates ground, camera, full UI, and wires the core loop so the game is immediately playable.
+    /// Creates a more game-like prototype with ground, pollution visual, distinct equipment, and UI.
     /// </summary>
     public class PlayablePrototypeSetup : MonoBehaviour
     {
+        private GameObject pollutionOverlay;
+
         private void Awake()
         {
             CreateGround();
+            CreatePollutionOverlay();
             EnsureCamera();
             CreateFullUI();
             EnsureAllManagers();
@@ -29,8 +32,23 @@ namespace EcoRemediationTycoon.Core
 
             var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
             ground.name = "Ground";
-            ground.transform.localScale = new Vector3(10, 1, 10);
-            ground.GetComponent<Renderer>().material.color = new Color(0.3f, 0.5f, 0.3f);
+            ground.transform.localScale = new Vector3(12, 1, 12);
+            var rend = ground.GetComponent<Renderer>();
+            rend.material.color = new Color(0.25f, 0.45f, 0.2f); // richer green
+        }
+
+        private void CreatePollutionOverlay()
+        {
+            pollutionOverlay = GameObject.CreatePrimitive(PrimitiveType.Plane);
+            pollutionOverlay.name = "PollutionOverlay";
+            pollutionOverlay.transform.localScale = new Vector3(12, 1, 12);
+            pollutionOverlay.transform.position = new Vector3(0, 0.05f, 0);
+            var rend = pollutionOverlay.GetComponent<Renderer>();
+            rend.material.color = new Color(0.4f, 0.2f, 0.1f, 0.6f); // oily brown
+            Destroy(pollutionOverlay.GetComponent<Collider>());
+
+            var visual = pollutionOverlay.AddComponent<PollutionVisual>();
+            visual.overlay = rend;
         }
 
         private void EnsureCamera()
@@ -40,8 +58,9 @@ namespace EcoRemediationTycoon.Core
             var camGo = new GameObject("Main Camera");
             var cam = camGo.AddComponent<Camera>();
             cam.tag = "MainCamera";
-            camGo.transform.position = new Vector3(0, 15, -10);
-            camGo.transform.LookAt(Vector3.zero);
+            camGo.transform.position = new Vector3(0, 18, -12);
+            camGo.transform.LookAt(new Vector3(0, 0, 0));
+            cam.backgroundColor = new Color(0.4f, 0.6f, 0.8f); // sky blue
         }
 
         private void EnsureAllManagers()
@@ -78,7 +97,6 @@ namespace EcoRemediationTycoon.Core
             var levels = FindObjectOfType<SampleLevelConfigs>() ?? gameObject.AddComponent<SampleLevelConfigs>();
             levels.GenerateSampleLevels();
 
-            // Start tutorial if available
             var tutorial = FindObjectOfType<TutorialManager>() ?? gameObject.AddComponent<TutorialManager>();
             if (!tutorial.HasCompletedTutorial())
                 tutorial.StartTutorial();
@@ -89,40 +107,49 @@ namespace EcoRemediationTycoon.Core
             var canvasGo = new GameObject("PrototypeCanvas");
             var canvas = canvasGo.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvasGo.AddComponent<CanvasScaler>().uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            var scaler = canvasGo.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920, 1080);
             canvasGo.AddComponent<GraphicRaycaster>();
 
-            // Top bar - Date, Money, Contamination
-            CreateText(canvasGo.transform, "DateText", new Vector2(0, 1), new Vector2(0.3f, 1), new Vector2(10, -30), "Date: 01/2026", 20);
-            CreateText(canvasGo.transform, "MoneyText", new Vector2(0.35f, 1), new Vector2(0.65f, 1), new Vector2(0, -30), "$500", 20);
-            CreateText(canvasGo.transform, "ContaminationText", new Vector2(0.7f, 1), new Vector2(1, 1), new Vector2(-10, -30), "100%", 20);
+            // Semi-transparent top bar background
+            var topBar = new GameObject("TopBar");
+            topBar.transform.SetParent(canvasGo.transform, false);
+            var topImg = topBar.AddComponent<Image>();
+            topImg.color = new Color(0, 0, 0, 0.5f);
+            var topRect = topBar.GetComponent<RectTransform>();
+            topRect.anchorMin = new Vector2(0, 0.9f);
+            topRect.anchorMax = new Vector2(1, 1);
+            topRect.offsetMin = Vector2.zero;
+            topRect.offsetMax = Vector2.zero;
 
-            // Time speed buttons
-            CreateButton(canvasGo.transform, "Speed1x", new Vector2(0, 0.85f), new Vector2(0.15f, 0.95f), "1x", () => TimeManager.Instance?.SetTimeScale(1f));
-            CreateButton(canvasGo.transform, "Speed4x", new Vector2(0.16f, 0.85f), new Vector2(0.31f, 0.95f), "4x", () => TimeManager.Instance?.SetTimeScale(4f));
-            CreateButton(canvasGo.transform, "Speed8x", new Vector2(0.32f, 0.85f), new Vector2(0.47f, 0.95f), "8x", () => TimeManager.Instance?.SetTimeScale(8f));
+            CreateText(canvasGo.transform, "DateText", new Vector2(0.02f, 0.92f), new Vector2(0.3f, 0.98f), Vector2.zero, "01/2026", 24);
+            CreateText(canvasGo.transform, "MoneyText", new Vector2(0.35f, 0.92f), new Vector2(0.65f, 0.98f), Vector2.zero, "$500", 24);
+            CreateText(canvasGo.transform, "ContaminationText", new Vector2(0.7f, 0.92f), new Vector2(0.98f, 0.98f), Vector2.zero, "100%", 24);
 
-            // Test button
-            CreateButton(canvasGo.transform, "TestButton", new Vector2(0.5f, 0.85f), new Vector2(0.7f, 0.95f), "Test Pollution", () =>
+            CreateButton(canvasGo.transform, "Speed1x", new Vector2(0.02f, 0.82f), new Vector2(0.12f, 0.9f), "1x", () => TimeManager.Instance?.SetTimeScale(1f), new Color(0.2f, 0.5f, 0.8f));
+            CreateButton(canvasGo.transform, "Speed4x", new Vector2(0.13f, 0.82f), new Vector2(0.23f, 0.9f), "4x", () => TimeManager.Instance?.SetTimeScale(4f), new Color(0.2f, 0.6f, 0.4f));
+            CreateButton(canvasGo.transform, "Speed8x", new Vector2(0.24f, 0.82f), new Vector2(0.34f, 0.9f), "8x", () => TimeManager.Instance?.SetTimeScale(8f), new Color(0.6f, 0.4f, 0.2f));
+
+            CreateButton(canvasGo.transform, "TestButton", new Vector2(0.4f, 0.82f), new Vector2(0.6f, 0.9f), "Test Pollution", () =>
             {
-                var tester = FindObjectOfType<ContaminationTester>();
-                tester?.StartTest();
-            });
+                FindObjectOfType<ContaminationTester>()?.StartTest();
+            }, new Color(0.5f, 0.3f, 0.7f));
 
-            // Equipment shop buttons (will be populated later by a simple runner)
             var shopContainer = new GameObject("ShopContainer");
             shopContainer.transform.SetParent(canvasGo.transform, false);
             var shopRect = shopContainer.AddComponent<RectTransform>();
             shopRect.anchorMin = new Vector2(0, 0);
-            shopRect.anchorMax = new Vector2(1, 0.2f);
+            shopRect.anchorMax = new Vector2(1, 0.18f);
             shopRect.offsetMin = Vector2.zero;
             shopRect.offsetMax = Vector2.zero;
 
-            // Simple shop populator
+            var shopBg = shopContainer.AddComponent<Image>();
+            shopBg.color = new Color(0, 0, 0, 0.45f);
+
             var populator = shopContainer.AddComponent<SimpleShopPopulator>();
             populator.container = shopContainer.transform;
 
-            // Wire HUD
             var hud = canvasGo.AddComponent<DateAndMoneyHUD>();
             hud.dateText = canvasGo.transform.Find("DateText")?.GetComponent<Text>();
             hud.moneyText = canvasGo.transform.Find("MoneyText")?.GetComponent<Text>();
@@ -139,38 +166,40 @@ namespace EcoRemediationTycoon.Core
             t.fontSize = fontSize;
             t.color = Color.white;
             t.alignment = TextAnchor.MiddleCenter;
+            t.fontStyle = FontStyle.Bold;
 
             var rect = go.GetComponent<RectTransform>();
             rect.anchorMin = anchorMin;
             rect.anchorMax = anchorMax;
             rect.anchoredPosition = pos;
-            rect.sizeDelta = new Vector2(200, 40);
+            rect.sizeDelta = Vector2.zero;
             return t;
         }
 
-        private void CreateButton(Transform parent, string name, Vector2 anchorMin, Vector2 anchorMax, string label, UnityEngine.Events.UnityAction action)
+        private void CreateButton(Transform parent, string name, Vector2 anchorMin, Vector2 anchorMax, string label, UnityEngine.Events.UnityAction action, Color color)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
             var img = go.AddComponent<Image>();
-            img.color = new Color(0.2f, 0.4f, 0.8f);
+            img.color = color;
             var btn = go.AddComponent<Button>();
             btn.onClick.AddListener(action);
 
             var rect = go.GetComponent<RectTransform>();
             rect.anchorMin = anchorMin;
             rect.anchorMax = anchorMax;
-            rect.offsetMin = Vector2.zero;
-            rect.offsetMax = Vector2.zero;
+            rect.offsetMin = new Vector2(4, 4);
+            rect.offsetMax = new Vector2(-4, -4);
 
             var textGo = new GameObject("Text");
             textGo.transform.SetParent(go.transform, false);
             var t = textGo.AddComponent<Text>();
             t.text = label;
             t.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
-            t.fontSize = 16;
+            t.fontSize = 18;
             t.color = Color.white;
             t.alignment = TextAnchor.MiddleCenter;
+            t.fontStyle = FontStyle.Bold;
             var tRect = textGo.GetComponent<RectTransform>();
             tRect.anchorMin = Vector2.zero;
             tRect.anchorMax = Vector2.one;
@@ -179,9 +208,26 @@ namespace EcoRemediationTycoon.Core
         }
     }
 
-    /// <summary>
-    /// Populates bottom bar with buy buttons for current pollution type.
-    /// </summary>
+    public class PollutionVisual : MonoBehaviour
+    {
+        public Renderer overlay;
+        private PollutionManager pollution;
+
+        private void Start()
+        {
+            pollution = FindObjectOfType<PollutionManager>();
+        }
+
+        private void Update()
+        {
+            if (overlay == null || pollution == null) return;
+            float t = pollution.currentContamination / 100f;
+            Color oily = new Color(0.35f, 0.18f, 0.08f, 0.65f);
+            Color clean = new Color(0.2f, 0.5f, 0.3f, 0.15f);
+            overlay.material.color = Color.Lerp(clean, oily, t);
+        }
+    }
+
     public class SimpleShopPopulator : MonoBehaviour
     {
         public Transform container;
@@ -198,7 +244,6 @@ namespace EcoRemediationTycoon.Core
         {
             if (container == null || EquipmentCatalog.Instance == null || GameManager.Instance == null) return;
 
-            // Clear
             foreach (Transform child in container)
                 if (child.name.StartsWith("EquipBtn"))
                     Destroy(child.gameObject);
@@ -208,18 +253,18 @@ namespace EcoRemediationTycoon.Core
                             EconomyManager.Instance.currentMoney >= UnlockManager.Instance.advancedTechThreshold;
 
             var items = EquipmentCatalog.Instance.GetAvailableFor(type, advanced);
-            float x = 0.05f;
+            float x = 0.02f;
             foreach (var data in items)
             {
                 var btnGo = new GameObject("EquipBtn_" + data.displayName);
                 btnGo.transform.SetParent(container, false);
                 var img = btnGo.AddComponent<Image>();
-                img.color = data.isAdvanced ? new Color(0.6f, 0.3f, 0.8f) : new Color(0.3f, 0.6f, 0.3f);
+                img.color = GetColorForType(data.pollutionType, data.isAdvanced);
                 var btn = btnGo.AddComponent<Button>();
 
                 var rect = btnGo.GetComponent<RectTransform>();
-                rect.anchorMin = new Vector2(x, 0.1f);
-                rect.anchorMax = new Vector2(x + 0.18f, 0.9f);
+                rect.anchorMin = new Vector2(x, 0.15f);
+                rect.anchorMax = new Vector2(x + 0.15f, 0.85f);
                 rect.offsetMin = Vector2.zero;
                 rect.offsetMax = Vector2.zero;
 
@@ -228,9 +273,10 @@ namespace EcoRemediationTycoon.Core
                 var t = textGo.AddComponent<Text>();
                 t.text = data.displayName + "\n$" + data.cost;
                 t.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
-                t.fontSize = 12;
+                t.fontSize = 14;
                 t.color = Color.white;
                 t.alignment = TextAnchor.MiddleCenter;
+                t.fontStyle = FontStyle.Bold;
                 var tRect = textGo.GetComponent<RectTransform>();
                 tRect.anchorMin = Vector2.zero;
                 tRect.anchorMax = Vector2.one;
@@ -240,9 +286,8 @@ namespace EcoRemediationTycoon.Core
                 var captured = data;
                 btn.onClick.AddListener(() =>
                 {
-                    // Create a temporary prefab-like object for placement
                     var temp = new GameObject(captured.displayName);
-                    var equip = temp.AddComponent<BasicWaterFilter>(); // fallback visual
+                    var equip = temp.AddComponent<BasicWaterFilter>();
                     equip.equipmentName = captured.displayName;
                     equip.cost = captured.cost;
                     equip.supportedPollutionType = captured.pollutionType;
@@ -256,9 +301,24 @@ namespace EcoRemediationTycoon.Core
                         Destroy(temp);
                 });
 
-                x += 0.2f;
-                if (x > 0.9f) break;
+                x += 0.16f;
+                if (x > 0.85f) break;
             }
+        }
+
+        private Color GetColorForType(PollutionType type, bool advanced)
+        {
+            Color baseColor = type switch
+            {
+                PollutionType.Water => new Color(0.2f, 0.5f, 0.9f),
+                PollutionType.Air => new Color(0.6f, 0.7f, 0.9f),
+                PollutionType.OilSpill => new Color(0.2f, 0.2f, 0.2f),
+                PollutionType.SolidWaste => new Color(0.5f, 0.4f, 0.2f),
+                PollutionType.Groundwater => new Color(0.3f, 0.4f, 0.6f),
+                PollutionType.Noise => new Color(0.8f, 0.6f, 0.2f),
+                _ => Color.gray
+            };
+            return advanced ? Color.Lerp(baseColor, Color.magenta, 0.4f) : baseColor;
         }
     }
 }
