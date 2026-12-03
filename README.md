@@ -11,26 +11,19 @@ An iOS environmental remediation management game inspired by RollerCoaster Tycoo
 5. Add the **PlayablePrototypeSetup** component to it.
 6. Press **Play**.
 
-You will get:
-- A green ground plane and camera
-- Full UI (date, money, contamination %, time speed buttons, Test button, equipment shop)
-- Tutorial panel
-- Ability to buy and place equipment (click a shop button, then click the ground)
-- Time acceleration that cleans the site over simulated months
-- Money rewards as pollution drops
-- Level progression (finish one to unlock the next)
+### What you see now
+- Richer green ground plane with a pollution overlay that fades from oily brown to clean as you remediate
+- Sky-blue camera background
+- Distinct colored cylinders for each equipment type (water = blue, oil = black, air = light, etc.; advanced units have a purple tint)
+- Cleaner UI with a dark top bar, colored speed buttons, and a bottom shop bar
+- Full playable loop: test, place, speed time, earn money, unlock, finish levels
 
 ### Controls
 - Click equipment buttons at the bottom to start placement
-- Left-click the ground to place
+- Left-click the ground to place (cylinder appears)
 - Right-click or Esc to cancel
-- Use 1x / 4x / 8x buttons to speed time
-- Click "Test Pollution" for a contamination reading
-
-## Concept
-Players manage polluted sites across multiple levels focusing on air, water, solid waste, oil spills, groundwater, and noise pollution.
-
-Core loop: Test → Place equipment within budget → Speed time → Earn money as pollution drops → Unlock advanced tech → Finish level → Next site.
+- 1x / 4x / 8x buttons control time speed
+- "Test Pollution" button for a reading
 
 ---
-Built with Grok. Ready for Unity testing.
+Built with Grok. Pull and press Play to test the improved prototype.
